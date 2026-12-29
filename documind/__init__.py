@@ -1,0 +1,1 @@
+"""DocuMind AI documentation assistant."""

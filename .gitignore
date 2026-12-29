@@ -1,0 +1,27 @@
+# Local Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Local settings, keys and documents
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/data/private/
+/uploads/
+*.log
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store

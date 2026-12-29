@@ -1,0 +1,7 @@
+[project]
+name = "documind-ai"
+version = "0.1.0"
+description = "A documentation assistant built in twenty learning steps."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
