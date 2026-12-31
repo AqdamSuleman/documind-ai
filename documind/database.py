@@ -8,11 +8,13 @@ from sqlalchemy import (
     CheckConstraint,
     Engine,
     ForeignKey,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
     create_engine,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from .config import Settings
@@ -33,6 +35,26 @@ class DocumentRow(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True)
     filename: Mapped[str] = mapped_column(String(255))
     size_bytes: Mapped[int] = mapped_column(BigInteger)
+
+
+class SourceRow(Base):
+    """One immutable source per upload. Metadata-only records have no source."""
+
+    __tablename__ = "document_sources"
+    __table_args__ = (
+        UniqueConstraint("sha256", name="uq_sources_sha256"),
+        CheckConstraint("cardinality(pages) > 0", name="ck_sources_pages"),
+        CheckConstraint("octet_length(original) > 0", name="ck_sources_original"),
+    )
+
+    document_id: Mapped[UUID] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    sha256: Mapped[str] = mapped_column(String(64))
+    media_type: Mapped[str] = mapped_column(String(32))
+    # Load the large fields only when explicitly accessed.
+    original: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    pages: Mapped[list[str]] = mapped_column(ARRAY(Text), deferred=True)
 
 
 def create_db_engine(settings: Settings) -> Engine:

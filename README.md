@@ -4,9 +4,9 @@
 
 Over 20 steps, this project explores how an assistant can combine keyword search with search by meaning, cite technical documentation, and measure answer quality and latency. Retrieval-augmented generation (RAG) means finding useful passages and giving them to a model along with the question.
 
-**Day 07 · Local semantic search.** Ask “How can I see stopped containers?” and DocuMind can find the passage about containers that have *exited*. It returns the text, heading and page number so you can check the source.
+**Days 01–07 complete.** [Upload a PDF, TXT or Markdown file](README.md#upload-a-document) to save its original bytes, extracted pages and searchable passages in PostgreSQL. You can inspect each passage and its source page.
 
-The [search demo](README.md#semantic-search) works on text you supply in the request. You can also save passages in PostgreSQL. File uploads and parsing are pending for Day 05. Searching stored vectors and generating answers come later.
+The [search demo](README.md#semantic-search) ranks pages supplied in the request. Ask “How can I see stopped containers?” and DocuMind can find the passage about containers that have *exited*. Searching the whole library and generating answers come later.
 
 ## Run the project
 
@@ -63,11 +63,46 @@ uv run --locked alembic upgrade head
 uv run --locked uvicorn documind.api:app --port 3000
 ```
 
-Open [Swagger UI](http://127.0.0.1:3000/docs). Expand **Create Document**, select **Try it out** and **Execute**. Copy the returned `id` into **Get Document** to read the saved details. Use synthetic examples only. This development API has no user authentication.
+Open [Swagger UI](http://127.0.0.1:3000/docs). Use **Upload Document** to send a file or **Create Document** to save metadata only. Use synthetic examples only. This development API has no user authentication.
 
 Press Ctrl+C to stop the API. Use `docker compose stop db` to stop PostgreSQL. The named volume `postgres_data` keeps the records. Avoid deleting that volume or changing the password after initialization. For this local setup the database listens only on the host's loopback interface.
 
 Swagger UI loads its browser assets from a CDN. Once dependencies are installed, you can call the local API and read its [OpenAPI schema](http://127.0.0.1:3000/openapi.json) offline.
+
+### Upload a document
+
+With [PostgreSQL and the API running](README.md#postgresql-setup), expand **POST /api/v1/documents/upload** in Swagger. Choose **Try it out**, select [container-guide.md](examples/container-guide.md) and click **Execute**. Use the returned `id` in **Get Pages** and **Get Chunks**. You should see one page and two passages, headed “Container status” and “Container logs”.
+
+Alternatively, run these commands from the project root in another terminal. Keep the same shell for the following steps.
+
+```bash
+docs=http://127.0.0.1:3000/api/v1/documents
+uploaded=$(curl -fsS "$docs/upload" -F 'file=@examples/container-guide.md')
+id=$(printf '%s' "$uploaded" | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')
+curl -fsS "$docs/$id/pages"
+curl -fsS "$docs/$id/chunks"
+```
+
+To search this example, first download [MiniLM](README.md#semantic-search). Pass the extracted pages to the existing search preview. The top match should include `docker ps -a` on page 1.
+
+```bash
+curl -fsS "$docs/$id/pages" | python3 -c 'import json, sys
+pages = json.load(sys.stdin)["pages"]
+print(json.dumps(dict(pages=pages, query="How can I see stopped containers?", top_k=1)))' \
+  | curl -fsS http://127.0.0.1:3000/api/v1/search/preview \
+      -H 'Content-Type: application/json' --data-binary @-
+```
+
+To remove this example, run `curl -i -X DELETE "$docs/$id"`. Deleting a document also removes its original file, pages and passages.
+
+**Upload limits**
+
+- Send one file per request, up to 5 MiB, 100 pages, 100,000 extracted characters and 1,000 passages. Larger files return 413. Unsupported extensions or mismatched media types return 415.
+- Use a text-based, unencrypted PDF or UTF-8 `.txt`, `.md` or `.markdown`. Text files count as one page. Blank PDF pages keep their place. Empty files, image-only PDFs, damaged documents and text over the processing limits return 422. Scans need OCR before upload.
+- PostgreSQL stores the file under its document ID. The filename is only a label. A unique SHA-256 hash prevents storing identical bytes twice, even under a different name. A duplicate returns 409.
+- An upload's filename and size come from the file. To change passage boundaries, send the exact `pages` array from **Get Pages** to **Replace Chunks** with new splitting options. Attempts to overwrite the source metadata or substitute other text return 409.
+
+PDF extraction runs locally in a separate process with a 12-second timeout and a 512 MiB memory limit on Linux. [PyMuPDF](https://pymupdf.readthedocs.io/) offers an open-source AGPLv3 licence and a commercial licence. Review the terms before redistribution or deployment.
 
 ## API v1
 
@@ -76,8 +111,11 @@ Swagger UI loads its browser assets from a CDN. Once dependencies are installed,
 | GET | `/api/v1/health` | HTTP 200 with `{"status":"ok"}` when the API process responds |
 | POST | `/api/v1/documents/validate` | HTTP 200 with the validated filename and size. No file is transferred or saved. |
 | POST | `/api/v1/documents` | HTTP 201 with saved metadata and a new UUID |
+| POST | `/api/v1/documents/upload` | HTTP 201 with the file's ID, name, size, media type and page count |
+| GET | `/api/v1/documents` | Summaries ordered by filename and ID. Default `limit=25` (1–100) and `offset=0`. |
 | GET | `/api/v1/documents/{document_id}` | HTTP 200 with the saved metadata |
-| PUT | `/api/v1/documents/{document_id}` | HTTP 200 with the new filename and size under the same ID |
+| GET | `/api/v1/documents/{document_id}/pages` | Source details and extracted text in page order. Metadata-only records return 404. |
+| PUT | `/api/v1/documents/{document_id}` | Replace the filename and size on a metadata-only record |
 | DELETE | `/api/v1/documents/{document_id}` | HTTP 204 with an empty response after deletion |
 | POST | `/api/v1/chunks/preview` | Preview ordered passages without writing to the database |
 | PUT | `/api/v1/documents/{document_id}/chunks` | Replace the saved passages for an existing document in one transaction |
@@ -137,11 +175,14 @@ curl -fsS "$url/$id"
 curl -i -X DELETE "$url/$id"
 ```
 
-An unknown ID returns 404. A missing database configuration, unavailable PostgreSQL instance or missing table returns 503 on storage routes. Check `docker compose ps` and `uv run --locked alembic current`. The current migration should report `0002 (head)`.
+An unknown ID returns 404. A missing database configuration, unavailable PostgreSQL instance or missing table returns 503 on storage routes. Check `docker compose ps` and `uv run --locked alembic current`. The current migration should report `0003 (head)`.
 
 ```mermaid
 flowchart LR
     A[JSON request] --> B[FastAPI and Pydantic]
+    U[File upload] --> P[Validate and extract pages]
+    P --> T[Split into passages]
+    T --> D
     B -->|Validate only| C[Return checked fields]
     B -->|Save or retrieve| D[SQLAlchemy session]
     D --> E[(PostgreSQL)]
@@ -242,7 +283,10 @@ documind-ai/
 │   ├── embeddings.py    Local vectors and cosine similarity
 │   ├── exceptions.py    Application and configuration errors
 │   ├── models.py        Document metadata and identity
-│   └── semantic.py      Rank supplied passages in memory
+│   ├── parsing.py       Check file types and extract text
+│   ├── pdf_reader.py    Read PDFs in a separate process
+│   ├── semantic.py      Rank supplied passages in memory
+│   └── uploads.py       Save files, pages and passages together
 ├── examples/            Original text for local demos
 ├── tests/
 │   ├── test_api.py      Health, validation, versioning and docs
@@ -251,7 +295,8 @@ documind-ai/
 │   ├── test_embeddings.py  Similarity, batching and search results
 │   ├── test_models.py   Metadata validation and UUIDs
 │   ├── test_postgres.py Opt-in PostgreSQL integration checks
-│   └── test_startup.py  Command-line checks
+│   ├── test_startup.py  Command-line checks
+│   └── test_uploads.py  File validation, parsing, storage and search
 ├── migrations/          Alembic environment and versioned table changes
 ├── alembic.ini          Migration directory settings
 ├── compose.yaml         Local PostgreSQL service and persistent volume

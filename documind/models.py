@@ -33,3 +33,17 @@ class Document(DocumentMetadata):
     """A document with an identity independent of its display name."""
 
     id: UUID = Field(default_factory=uuid4)
+
+
+class DocumentSummary(Document):
+    """The last two fields are null for records created without a file."""
+
+    media_type: str | None
+    page_count: int | None
+
+
+class DocumentPages(Document):
+    """One entry per source page, including blank pages."""
+
+    media_type: str
+    pages: list[str]

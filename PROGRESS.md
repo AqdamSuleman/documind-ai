@@ -1,13 +1,40 @@
 # DocuMind AI checkpoint
 
-## Day 07 · Embeddings and semantic similarity
+## Day 05 completed after Day 07 · Document upload and parsing
 
 | Track | Status |
 | --- | --- |
-| Implementation | 6 of 20 steps complete (Days 01–04, 06 and 07). |
+| Implementation | 7 of 20 steps complete (Days 01–07). |
 | Learning assessment | Deferred to separate study sessions. No assessment recorded. |
 | GitHub | [AqdamSuleman/documind-ai](https://github.com/AqdamSuleman/documind-ai) · `main` |
-| Next checkpoint | Day 05 · Document upload and parsing remains open. Day 08 will cover vector storage. |
+| Next checkpoint | Day 08 · Vector database integration, pending an explicit request to continue. |
+
+## Day 05 · 2026-12-31 to 2027-01-01 (Asia/Kolkata)
+
+Rechecked all 45 tests at [Day 07](https://github.com/AqdamSuleman/documind-ai/commit/944cf09730c9a21043c7b8cca4c55417984e236d). Completed the skipped upload step using the existing passage splitter and search preview.
+
+- [Upload](documind/uploads.py) accepts one PDF, TXT or Markdown file up to 5 MiB. [Validation](documind/parsing.py) checks filenames, media types and bytes. [PyMuPDF](documind/pdf_reader.py) reads text in a separate process. Encrypted PDFs and scans without text are unsupported.
+- [Migration 0003](migrations/versions/0003_document_sources.py) links original bytes and ordered page text to a document. PostgreSQL enforces unique SHA-256 hashes. [Document routes](documind/documents.py) list records, show pages and delete the source and passages with their parent.
+- [Upload tests](tests/test_uploads.py) cover invalid files, duplicate requests, blank pages, source integrity, deletion and semantic search. Simultaneous identical uploads returned 201 and 409 with a single saved document.
+
+### Reproduce Day 05
+
+Use the [database setup](README.md#postgresql-setup) and run the following from the repository root.
+
+```bash
+uv sync --locked
+uv run --locked alembic upgrade head
+uv run --locked alembic check
+uv run --locked python -m documind.download_model
+DOCUMIND_TEST_POSTGRES=1 DOCUMIND_TEST_MODEL=1 uv run --locked python -W error -m unittest discover -s tests -q
+uv pip check
+```
+
+All 57 tests passed, including the 12 upload tests. Ruff and Alembic checks passed. A disposable database preserved an existing document and passage through the 0002 → 0003 → 0002 → 0003 migration sequence.
+
+Chromium displayed 13 Swagger operations and uploaded a three-page PDF (201). The blank middle page stayed in place. Passing its pages to MiniLM returned the Docker passage on page 3. The [Markdown example](examples/container-guide.md) yielded two passages. Deleting the test documents left no records. Search still ranks supplied text in memory.
+
+Checkpoint message · `feat: upload and parse PDF, text and Markdown documents`
 
 ## Day 07 · 2026-12-31 (Asia/Kolkata)
 

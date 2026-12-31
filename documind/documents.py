@@ -4,13 +4,14 @@ from collections.abc import Iterator
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from psycopg.errors import UndefinedTable
+from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
-from .database import DocumentRow
-from .models import Document, DocumentMetadata
+from .database import DocumentRow, SourceRow
+from .models import Document, DocumentMetadata, DocumentPages, DocumentSummary
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -59,6 +60,49 @@ def create_document(metadata: DocumentMetadata, session: DatabaseSession) -> Doc
     return document
 
 
+@router.get("")
+def list_documents(
+    session: DatabaseSession,
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> list[DocumentSummary]:
+    """List metadata and page counts without returning file bytes or text."""
+    query = (
+        select(
+            DocumentRow.id,
+            DocumentRow.filename,
+            DocumentRow.size_bytes,
+            SourceRow.media_type,
+            func.cardinality(SourceRow.pages).label("page_count"),
+        )
+        .outerjoin(SourceRow)
+        .order_by(DocumentRow.filename, DocumentRow.id)
+        .limit(limit)
+        .offset(offset)
+    )
+    return [DocumentSummary(**row) for row in session.execute(query).mappings()]
+
+
+@router.get("/{document_id:uuid}/pages")
+def get_pages(document_id: UUID, session: DatabaseSession) -> DocumentPages:
+    """Read the original extracted text in page order, including blank pages."""
+    query = (
+        select(
+            DocumentRow.id,
+            DocumentRow.filename,
+            DocumentRow.size_bytes,
+            SourceRow.media_type,
+            SourceRow.pages,
+        )
+        .join(SourceRow)
+        .where(DocumentRow.id == document_id)
+    )
+    row = session.execute(query).mappings().one_or_none()
+    if row is None:
+        raise HTTPException(404, "No uploaded file found for this document.")
+    return DocumentPages(**row)
+
+
 @router.get("/{document_id:uuid}")
 def get_document(document_id: UUID, session: DatabaseSession) -> Document:
     """Retrieve one metadata record by ID."""
@@ -70,8 +114,10 @@ def get_document(document_id: UUID, session: DatabaseSession) -> Document:
 def update_document(
     document_id: UUID, metadata: DocumentMetadata, session: DatabaseSession
 ) -> Document:
-    """Replace the filename and size while keeping the same ID."""
+    """Replace a metadata-only record. Uploaded file details are immutable."""
     row = find_document(session, document_id, lock=True)
+    if session.get(SourceRow, document_id) is not None:
+        raise HTTPException(409, "Cannot overwrite an uploaded file's metadata.")
     row.filename = metadata.filename
     row.size_bytes = metadata.size_bytes
     session.commit()
@@ -80,6 +126,6 @@ def update_document(
 
 @router.delete("/{document_id:uuid}", status_code=204)
 def delete_document(document_id: UUID, session: DatabaseSession) -> None:
-    """Delete the metadata record for one document."""
+    """Delete a document, its uploaded file, extracted pages and passages."""
     session.delete(find_document(session, document_id, lock=True))
     session.commit()

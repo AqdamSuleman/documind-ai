@@ -8,6 +8,8 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Strategy = Literal["fixed", "heading"]
+MAX_PAGES = 100
+MAX_CHARACTERS = 100_000
 MAX_CHUNKS = 1000
 
 
@@ -16,7 +18,7 @@ class ChunkRequest(BaseModel):
 
     pages: list[str] = Field(
         min_length=1,
-        max_length=100,
+        max_length=MAX_PAGES,
         examples=[
             [
                 "# Docker\nRun docker ps -a to include stopped containers.",
@@ -32,7 +34,7 @@ class ChunkRequest(BaseModel):
     def check_limits(self) -> "ChunkRequest":
         if self.overlap >= self.chunk_size:
             raise ValueError("Overlap must be smaller than chunk_size")
-        if sum(map(len, self.pages)) > 100_000:
+        if sum(map(len, self.pages)) > MAX_CHARACTERS:
             raise ValueError("Send at most 100,000 characters at once")
         if not any(clean_page(page).strip() for page in self.pages):
             raise ValueError("At least one page must contain text")

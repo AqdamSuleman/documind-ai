@@ -14,6 +14,7 @@ from .config import configure_logging, load_settings
 from .database import create_db_engine
 from .documents import router as documents_router
 from .semantic import router as semantic_router
+from .uploads import router as uploads_router
 
 
 @asynccontextmanager
@@ -33,7 +34,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="DocuMind AI",
     version="1.0.0",
-    description="Manage document metadata, split page text and try local semantic search.",
+    description="Upload documents, inspect their pages and passages, and try local semantic search.",
     lifespan=lifespan,
     redoc_url=None,
 )
@@ -71,6 +72,7 @@ async def health() -> HealthResponse:
 
 
 v1.include_router(documents_router)
+v1.include_router(uploads_router)
 v1.include_router(chunks_router)
 v1.include_router(semantic_router)
 app.include_router(v1)

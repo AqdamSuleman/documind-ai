@@ -167,9 +167,13 @@ Imagine a library catalogue. A catalogue entry tells you which book you found. Y
 
 Follow the [restart example](README.md#save-a-record-and-check-persistence) through the [metadata routes](documind/documents.py) and [database table](documind/database.py). SQLAlchemy translates Python operations into SQL. PostgreSQL saves the rows. Alembic records the [table definition](migrations/versions/0001_create_documents.py) so a new installation can build the same table.
 
+## Day 05 · Uploading a source
+
+Follow the [upload example](README.md#upload-a-document) through [file validation](documind/parsing.py), [PDF extraction](documind/pdf_reader.py) and [storage](documind/uploads.py). The document ID connects a file to its pages and passages. The SHA-256 hash identifies identical bytes even if someone renames the file. All rows are saved together, so a duplicate leaves no extra record.
+
 ## Day 06 · Passage boundaries
 
-Use the [two-page example](examples/pages.json) and compare [fixed and heading-aware splitting](documind/chunking.py). Each passage has a page number and offsets into that cleaned page. The [storage routes](documind/chunks.py) keep the order and link each saved passage to its parent document. The input is already text because Day 05 is pending.
+Use the [two-page example](examples/pages.json) and compare [fixed and heading-aware splitting](documind/chunking.py). Each passage has a page number and offsets into that cleaned page. The [storage routes](documind/chunks.py) keep the order and link each saved passage to its parent document. A blank page produces no passage but still counts toward the next page number.
 
 ## Day 07 · Finding similar meanings
 
