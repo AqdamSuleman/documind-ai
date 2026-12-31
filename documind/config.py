@@ -1,0 +1,38 @@
+"""Load validated runtime settings when the application starts."""
+
+from pathlib import Path
+from typing import Literal
+
+from pydantic import ValidationError
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from .exceptions import ConfigurationError
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="DOCUMIND_",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+        hide_input_in_errors=True,
+    )
+
+    environment: Literal["development", "test", "production"] = "development"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+
+
+def load_settings(env_file: str | Path | None = ".env") -> Settings:
+    """Process variables override the optional file, which overrides defaults."""
+    try:
+        return Settings(_env_file=env_file)
+    except ValidationError as exc:
+        # Only report field names and allowed choices, never supplied values.
+        errors = exc.errors(include_input=False, include_url=False)
+        messages = [
+            f"Invalid DOCUMIND_{error['loc'][0].upper()}. {error['msg']}."
+            for error in errors
+        ]
+        raise ConfigurationError("\n".join(messages)) from None
+    except (OSError, UnicodeError):
+        raise ConfigurationError("Cannot read the settings file as UTF-8.") from None

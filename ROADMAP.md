@@ -5,7 +5,7 @@ Each checkbox represents verified implementation. [Progress](PROGRESS.md) record
 ## Implementation checklist
 
 - [x] Day 01 · Project Foundation
-- [ ] Day 02 · Production Python and Configuration
+- [x] Day 02 · Production Python and Configuration
 - [ ] Day 03 · FastAPI Backend
 - [ ] Day 04 · PostgreSQL Database
 - [ ] Day 05 · Document Upload and Parsing

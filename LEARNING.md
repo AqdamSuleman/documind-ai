@@ -151,4 +151,8 @@ The [test](tests/test_startup.py) uses only standard library modules. `unittest`
 
 Explain the Docker example aloud, draw the two search paths from memory, and describe the difference between a working tree, a commit and a push. Compare your answers with the walkthrough. The [checkpoint](PROGRESS.md) tracks implementation and practice separately.
 
-Day 02 will cover configuration and Python data validation. It starts only after `NEXT DAY`.
+## Day 02 · Reference for later review
+
+The [configuration loader](documind/config.py) uses Pydantic Settings for environment overrides. [Document models](documind/models.py) use Pydantic v2 to validate metadata without reading files. [Startup](documind/__main__.py) handles [configuration errors](documind/exceptions.py) and separates the success message from diagnostic logs.
+
+For the later project review, compare [settings precedence](tests/test_config.py), [metadata checks](tests/test_models.py) and [command behaviour](tests/test_startup.py). The [README](README.md#configuration) lists the settings and commands. No learning assessment was performed.

@@ -6,13 +6,21 @@ Read this file, `PROGRESS.md`, `ROADMAP.md`, `LEARNING.md` and `README.md` befor
 
 The learner is a computer science student specialising in AI. Assume Python and ML fundamentals and introductory experience with practical RAG. Help the learner independently build, explain, debug and evaluate each component in interviews.
 
+## Project sessions
+
+Focus this chat on building, testing and pushing verified project work. The learner studies the project separately. Keep updates concise and technical. Save a short reference in `LEARNING.md` for later review. Skip lectures, exercises and interviews during development unless explicitly requested. Pending study never blocks a project step.
+
 ## Pacing
 
 - Work on one numbered step per day and per development session, approximately two to three hours of learning. Never implement a later step early. Respect any explicit changes the learner makes to this pace.
 - Continue an unfinished step from the last checkpoint. After a step passes, stop and wait for the learner's explicit `NEXT DAY`. A new date, new chat, scheduled push, review, exercise or bug fix does not advance the roadmap.
 - Before advancing, verify the previous acceptance criteria against the code and evidence. Explain and fix problems within the current step. Record unresolved blockers honestly. Track implementation and learning assessment separately.
 
-## Daily teaching sequence
+## Development checkpoints
+
+Record actual dates, files, commands, test outcomes, issues and the next checkpoint in `PROGRESS.md`. Keep the roadmap checklist and setup instructions current. Use `uv sync --locked` for a fresh setup and follow the current README for tests. Never commit a local `.env`.
+
+## Teaching sequence for requested study sessions
 
 1. State the day out of 20, previous work, goal, estimated duration and prerequisites.
 2. Before writing code, give a beginner-friendly definition, practical example and Mermaid diagram. Explain why each technology is needed, how it works internally, and where it fits.

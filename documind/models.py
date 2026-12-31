@@ -1,0 +1,34 @@
+"""Document metadata only. No file access or persistence."""
+
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class DocumentMetadata(BaseModel):
+    """Fields supplied when describing a document."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+        hide_input_in_errors=True,
+    )
+
+    filename: str = Field(min_length=1, max_length=255)
+    size_bytes: int = Field(strict=True, ge=0)
+
+    @field_validator("filename")
+    @classmethod
+    def check_filename(cls, value: str) -> str:
+        if not value.isprintable():
+            raise ValueError("Filename cannot contain control characters")
+        name = value.strip()
+        if name in {"", ".", ".."} or "/" in name or "\\" in name:
+            raise ValueError("Expected a nonblank filename without a directory path")
+        return name
+
+
+class Document(DocumentMetadata):
+    """A document with an identity independent of its display name."""
+
+    id: UUID = Field(default_factory=uuid4)

@@ -4,49 +4,75 @@
 
 Over 20 steps, this project explores how an assistant can combine keyword search with search by meaning, cite technical documentation, and measure answer quality and latency. Retrieval-augmented generation (RAG) means finding useful passages and giving them to a model along with the question.
 
-**Day 01 · Project foundation.** The current program prints a startup message and exits. You can run it offline with Python's standard library. Document search, model inference, a web API and the user interface are planned for later steps.
+**Day 02 of 20 · Configuration and document metadata.** The command checks settings, configures logging and reports successful startup. Python models validate document metadata in memory. File handling, an HTTP API, search and generation are planned for later milestones.
 
 ## Run the project
 
-Use Python 3.11 or newer. The commands below were checked on Linux with Python 3.12.14. To get a fresh copy, run these commands.
+Use Python 3.11 or newer and uv. The tested setup uses Python 3.12.14 and uv 0.13.9 on Linux. No API key, GPU or external service is required.
 
 ```bash
 git clone https://github.com/AqdamSuleman/documind-ai.git
 cd documind-ai
 ```
 
-If you already have a copy, start here in the folder containing `pyproject.toml`.
+From a new or existing checkout, install the locked dependencies and run the startup check.
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m documind
+uv sync --locked
+uv run --locked python -m documind
 ```
 
-Create the environment once. On later runs, use just the second command.
+Expected output with default settings
 
 ```text
 DocuMind AI | Startup check passed.
 ```
 
-Run the startup test and verify installed requirements with the same interpreter.
+## Configuration
+
+The app reads optional settings from a UTF-8 `.env` in the current working directory. Use [.env.example](.env.example) as a template. Process environment variables take precedence over file values. Missing settings use defaults.
+
+| Variable | Default | Accepted values |
+| --- | --- | --- |
+| `DOCUMIND_ENVIRONMENT` | `development` | `development`, `test`, `production` |
+| `DOCUMIND_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
+
+For a single run in a POSIX shell, enable debug output without editing any files.
 
 ```bash
-.venv/bin/python -m unittest discover -s tests -v
-.venv/bin/python -m pip check
+DOCUMIND_ENVIRONMENT=test DOCUMIND_LOG_LEVEL=DEBUG uv run --locked python -m documind
 ```
 
-On Windows PowerShell, create the environment with `py -m venv .venv` and use `.\.venv\Scripts\python.exe` in place of `.venv/bin/python`. No API key, GPU, package installation, or `.env` file is needed for this step.
-
-## What runs today
+Logs go to standard error. The startup message stays on standard output. An invalid setting such as `DOCUMIND_LOG_LEVEL=VERBOSE` exits with code 2 and lists the accepted options without printing the supplied value.
 
 ```mermaid
 flowchart LR
-    A[".venv/bin/python -m documind"] --> B["documind/__main__.py"]
-    B --> C["main()"]
-    C --> D["Print one line and exit"]
+    A[Defaults] --> B[Optional .env]
+    B --> C[Process environment]
+    C --> D{Valid settings?}
+    D -->|Yes| E[Configure logging and report success]
+    D -->|No| F[Show configuration error and exit 2]
 ```
 
-The startup test launches the same command a developer uses. It checks the exit code, output and error stream.
+## Document metadata
+
+`DocumentMetadata` accepts a nonblank, printable filename of up to 255 characters without a directory path and a nonnegative integer byte count. `Document` adds a UUID. Neither model opens files or stores data.
+
+```python
+from documind.models import Document
+
+document = Document(filename="docker-guide.md", size_bytes=2048)
+print(document.filename, document.id)
+```
+
+## Run checks
+
+```bash
+uv run --locked python -m unittest discover -s tests -v
+uv pip check
+```
+
+The tests cover settings precedence, safe error reporting, document validation, identity, logging and command exit codes. They run independently of your local settings.
 
 ## Planned question flow
 
@@ -73,9 +99,15 @@ flowchart TD
 documind-ai/
 ├── documind/
 │   ├── __init__.py      Python package
-│   └── __main__.py      Runnable entry point
+│   ├── __main__.py      Startup and logging
+│   ├── config.py        Validated settings
+│   ├── exceptions.py    Application and configuration errors
+│   └── models.py        Document metadata and identity
 ├── tests/
-│   └── test_startup.py  Command-line smoke test
+│   ├── test_config.py   Defaults, overrides and errors
+│   ├── test_models.py   Metadata validation and UUIDs
+│   └── test_startup.py  Command-line checks
+├── uv.lock              Resolved package versions and hashes
 ├── pyproject.toml       Project metadata and dependency list
 ├── .env.example         Safe configuration template
 ├── .gitignore           Files Git should leave local
@@ -88,4 +120,4 @@ documind-ai/
 
 Git ignores `.venv/`, local environment files, `data/private/` and `uploads/`. Keep credentials and private documents out of version control. Review staged changes before committing, even for ignored paths that were previously tracked.
 
-Start with the [Day 01 lesson](LEARNING.md), check the [latest checkpoint](PROGRESS.md) or review the [full roadmap](ROADMAP.md).
+[Latest checkpoint](PROGRESS.md) · [Full roadmap](ROADMAP.md) · [Study notes](LEARNING.md)
