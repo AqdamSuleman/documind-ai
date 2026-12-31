@@ -10,7 +10,7 @@ Each checkbox represents verified implementation. [Progress](PROGRESS.md) record
 - [x] Day 04 · PostgreSQL Database
 - [ ] Day 05 · Document Upload and Parsing
 - [x] Day 06 · Document Cleaning and Chunking
-- [ ] Day 07 · Embeddings and Semantic Similarity
+- [x] Day 07 · Embeddings and Semantic Similarity
 - [ ] Day 08 · Vector Database Integration
 - [ ] Day 09 · Keyword Search Using BM25
 - [ ] Day 10 · Hybrid Search
@@ -29,7 +29,7 @@ Each checkbox represents verified implementation. [Progress](PROGRESS.md) record
 
 Begin with small local examples when document work starts. Expand to appropriately licensed Docker, Kubernetes, Python, FastAPI or PostgreSQL documentation. Record the source, version and licence. Keep private files out of Git.
 
-Implement retrieval directly in Python. The planned stack uses FastAPI with Pydantic v2, PostgreSQL with pgvector, SQLAlchemy and Alembic, PyMuPDF, Sentence Transformers and a local Ollama model if hardware permits. Candidate models are `all-MiniLM-L6-v2` and `cross-encoder/ms-marco-MiniLM-L-6-v2`. Recheck hardware and model licences at the relevant step. Add pytest and other dependencies only when needed. The planned interface uses React, Vite, TypeScript and Tailwind CSS.
+Implement retrieval directly in Python. The API uses FastAPI with Pydantic v2, PostgreSQL, SQLAlchemy and Alembic. Day 07 uses the Sentence Transformers model `all-MiniLM-L6-v2` with ONNX Runtime on the CPU. Future candidates include PyMuPDF, pgvector, `cross-encoder/ms-marco-MiniLM-L-6-v2` and a local Ollama model if hardware permits. Recheck hardware and model licences at the relevant step. Add pytest and other dependencies only when needed. The planned interface uses React, Vite, TypeScript and Tailwind CSS.
 
 ## Day 01 · Project Foundation
 

@@ -170,3 +170,7 @@ Follow the [restart example](README.md#save-a-record-and-check-persistence) thro
 ## Day 06 · Passage boundaries
 
 Use the [two-page example](examples/pages.json) and compare [fixed and heading-aware splitting](documind/chunking.py). Each passage has a page number and offsets into that cleaned page. The [storage routes](documind/chunks.py) keep the order and link each saved passage to its parent document. The input is already text because Day 05 is pending.
+
+## Day 07 · Finding similar meanings
+
+In the [search demo](README.md#semantic-search), “stopped containers” matches a passage about containers that “have exited”. [MiniLM](documind/embeddings.py) turns each text into a vector of 384 numbers. [Search](documind/semantic.py) ranks the passages by how closely their vectors point in the same direction as the question's vector. The [tests](tests/test_embeddings.py) check that processing several texts together preserves their individual results.

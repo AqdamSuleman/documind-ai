@@ -25,3 +25,6 @@ dist/
 .vscode/
 .idea/
 .DS_Store
+
+# Downloaded local model weights and tokenizer
+/.models/

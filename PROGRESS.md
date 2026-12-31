@@ -1,13 +1,39 @@
 # DocuMind AI checkpoint
 
-## Day 06 · Document cleaning and chunking
+## Day 07 · Embeddings and semantic similarity
 
 | Track | Status |
 | --- | --- |
-| Implementation | Days 01–04 and 06 complete. Day 05 uploads and parsing are pending. |
+| Implementation | 6 of 20 steps complete (Days 01–04, 06 and 07). |
 | Learning assessment | Deferred to separate study sessions. No assessment recorded. |
 | GitHub | [AqdamSuleman/documind-ai](https://github.com/AqdamSuleman/documind-ai) · `main` |
-| Next checkpoint | Day 07 · Embeddings and semantic similarity, requested immediately after Day 06. |
+| Next checkpoint | Day 05 · Document upload and parsing remains open. Day 08 will cover vector storage. |
+
+## Day 07 · 2026-12-31 (Asia/Kolkata)
+
+Continued from [Day 06](https://github.com/AqdamSuleman/documind-ai/commit/8c6f21b9badd61d587e7520c9635cacaef80a4a8) after verifying all 35 tests. The [semantic search demo](README.md#semantic-search) ranks passages from the supplied pages in memory. It does not search stored documents or generate answers.
+
+- Added [a one-time download](documind/download_model.py) with pinned file checksums and [local embeddings](documind/embeddings.py) using ONNX Runtime, Tokenizers and NumPy. MiniLM runs on the CPU. Downloaded files stay outside Git.
+- Added [the preview route](documind/semantic.py) and [ten tests](tests/test_embeddings.py). Checked 384 dimensions, unit vector length, consistent results across batch sizes and rejection of overlong input.
+- All 45 tests passed with PostgreSQL and the real model enabled. Chromium displayed ten Swagger operations. Both preview requests returned HTTP 200. The [sample](examples/pages.json) split into four passages.
+
+### Reproduce Day 07
+
+With the [local database](README.md#postgresql-setup) migrated, run the following from the project root.
+
+```bash
+uv sync --locked
+uv run --locked python -m documind.download_model
+DOCUMIND_TEST_POSTGRES=1 DOCUMIND_TEST_MODEL=1 uv run --locked python -W error -m unittest discover -s tests -q
+```
+
+These three sample questions are candidates for a later evaluation. Each returned the expected passage first on the two-page example.
+
+| Question | Top passage | Page |
+| --- | --- | --- |
+| How can I see stopped containers? | Container status | 1 |
+| How do I back up a PostgreSQL database? | Database backups | 2 |
+| How can I isolate Python dependencies? | Python environments | 2 |
 
 ## Day 06 · 2026-12-31 (Asia/Kolkata)
 

@@ -4,20 +4,49 @@
 
 Over 20 steps, this project explores how an assistant can combine keyword search with search by meaning, cite technical documentation, and measure answer quality and latency. Retrieval-augmented generation (RAG) means finding useful passages and giving them to a model along with the question.
 
-**Day 06 · Text cleaning and chunking.** The API splits supplied page text into searchable passages. Store them with a document in PostgreSQL or just preview the results. Day 05 file uploads and parsing remain pending, so the examples use hand-written text.
+**Day 07 · Local semantic search.** Ask “How can I see stopped containers?” and DocuMind can find the passage about containers that have *exited*. It returns the text, heading and page number so you can check the source.
 
-Think of a manual called `docker-guide.md`. Today you can register its details and find the same record again by ID. The long-term goal is to ask a question such as “How do I list stopped containers?” and get an answer that points back to the relevant passage in that manual.
+The [search demo](README.md#semantic-search) works on text you supply in the request. You can also save passages in PostgreSQL. File uploads and parsing are pending for Day 05. Searching stored vectors and generating answers come later.
 
 ## Run the project
 
-Use Python 3.11 or newer, uv and Docker with Compose v2. The setup was tested on Linux with Python 3.12.14, uv 0.13.9 and PostgreSQL 17. No GPU, paid service or API key is required.
+Use Python 3.11 or newer and uv. Docker with Compose v2 is needed only for the PostgreSQL setup below. The setup was tested on Linux with Python 3.12.14, uv 0.13.9 and PostgreSQL 17. No GPU, paid service or API key is required.
 
 ```bash
 git clone https://github.com/AqdamSuleman/documind-ai.git
 cd documind-ai
 ```
 
-From the project root, install the dependencies and generate a local database password once. This POSIX shell example appends a random password to the ignored `.env` file only if the setting is absent. If you already have a password for this database, keep it.
+### Semantic search
+
+Run these commands from the project root. You can skip the database setup for this demo.
+
+```bash
+uv sync --locked
+uv run --locked python -m documind.download_model
+uv run --locked uvicorn documind.api:app --port 3000
+```
+
+The first download fetches about 91 MB from [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0). The downloader verifies the files and keeps them in `.models/`. ONNX Runtime runs the model locally on the CPU. Subsequent searches work offline.
+
+Open [Swagger UI](http://127.0.0.1:3000/docs), expand **POST /api/v1/search/preview**, select **Try it out** and **Execute**. The prefilled example should put the Docker passage first. To search the [two-page sample](examples/pages.json) instead, run this in a second terminal from the project root.
+
+```bash
+python3 -c 'import json
+with open("examples/pages.json") as f:
+    request = json.load(f)
+request.update(query="How can I see stopped containers?", top_k=1)
+print(json.dumps(request))' | curl -fsS http://127.0.0.1:3000/api/v1/search/preview \
+  -H 'Content-Type: application/json' --data-binary @-
+```
+
+Look for **Container status** on page 1 and the command `docker ps -a`. The model represents each question and passage with 384 numbers. Higher cosine scores indicate closer matches. The score does not tell you the probability that a passage answers your question.
+
+The preview ranks up to 32 passages in memory and keeps no search history. Set `top_k` from 1 to 10 (default 3). Each question and passage must fit 256 model tokens, including special tokens. A token can be part of a word. If the request exceeds this limit, the API returns 422. Shorten the question or reduce `chunk_size`, which counts characters. A missing or damaged model returns 503. Rerun the download command to repair it.
+
+### PostgreSQL setup
+
+Stop the demo server with Ctrl+C before starting another server on port 3000. From the project root, install the dependencies and generate a local database password once. This POSIX shell example appends a random password to the ignored `.env` file only if the setting is absent. If you already have a password for this database, keep it.
 
 ```bash
 uv sync --locked
@@ -53,6 +82,7 @@ Swagger UI loads its browser assets from a CDN. Once dependencies are installed,
 | POST | `/api/v1/chunks/preview` | Preview ordered passages without writing to the database |
 | PUT | `/api/v1/documents/{document_id}/chunks` | Replace the saved passages for an existing document in one transaction |
 | GET | `/api/v1/documents/{document_id}/chunks` | Read the passages in source order |
+| POST | `/api/v1/search/preview` | Rank passages from the supplied pages by similarity to a question |
 
 ### Compare passage boundaries
 
@@ -167,14 +197,14 @@ uv run --locked python -m unittest discover -s tests -v
 uv pip check
 ```
 
-The default suite skips PostgreSQL integration tests. After starting and migrating your **local development database**, run the full suite and check for differences between SQLAlchemy and the actual tables.
+The default suite skips tests that need PostgreSQL or model files. To enable either group, set its flag to 1. After completing both setup sections, run the full suite and check for differences between SQLAlchemy and the actual tables.
 
 ```bash
-DOCUMIND_TEST_POSTGRES=1 uv run --locked python -m unittest discover -s tests -v
+DOCUMIND_TEST_POSTGRES=1 DOCUMIND_TEST_MODEL=1 uv run --locked python -m unittest discover -s tests -v
 uv run --locked alembic check
 ```
 
-FastAPI's TestClient runs requests in memory. The opt-in tests use real PostgreSQL, create their own example record and clean it up. No separate API server is needed.
+FastAPI's TestClient runs requests in memory. The PostgreSQL tests create their own example records and clean them up. Model tests use the downloaded MiniLM files. No separate API server is needed.
 
 ## Planned question flow
 
@@ -208,13 +238,17 @@ documind-ai/
 │   ├── config.py        Shared settings and logging
 │   ├── database.py      PostgreSQL connection and table definition
 │   ├── documents.py     Metadata routes and per-request sessions
+│   ├── download_model.py  Download and verify the pinned MiniLM files
+│   ├── embeddings.py    Local vectors and cosine similarity
 │   ├── exceptions.py    Application and configuration errors
-│   └── models.py        Document metadata and identity
+│   ├── models.py        Document metadata and identity
+│   └── semantic.py      Rank supplied passages in memory
 ├── examples/            Original text for local demos
 ├── tests/
 │   ├── test_api.py      Health, validation, versioning and docs
 │   ├── test_chunking.py Passage boundaries and provenance
 │   ├── test_config.py   Defaults, overrides and errors
+│   ├── test_embeddings.py  Similarity, batching and search results
 │   ├── test_models.py   Metadata validation and UUIDs
 │   ├── test_postgres.py Opt-in PostgreSQL integration checks
 │   └── test_startup.py  Command-line checks
@@ -232,6 +266,6 @@ documind-ai/
 └── AGENTS.md            Instructions for future sessions
 ```
 
-Git ignores `.venv/`, local environment files, `data/private/` and `uploads/`. Keep credentials and private documents out of version control. Review staged changes before committing, even for ignored paths that were previously tracked.
+Git ignores `.venv/`, `.models/`, local environment files, `data/private/` and `uploads/`. Keep credentials and private documents out of version control. Review staged changes before committing, even for ignored paths that were previously tracked.
 
 [Latest checkpoint](PROGRESS.md) · [Full roadmap](ROADMAP.md) · [Study notes](LEARNING.md)
