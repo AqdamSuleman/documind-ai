@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from documind.api import app
-from documind.database import DocumentRow
+from documind.database import ChunkRow, DocumentRow
 
 DOCUMENTS = "/api/v1/documents"
 
@@ -59,9 +59,40 @@ class PostgresTest(unittest.TestCase):
 
     def test_table_enforces_constraints_even_without_api_validation(self) -> None:
         for filename, size in [("   ", 1), ("example.md", -1)]:
-            with self.subTest(filename=filename, size=size):
-                with Session(app.state.engine) as session:
-                    row = DocumentRow(id=uuid4(), filename=filename, size_bytes=size)
-                    session.add(row)
-                    with self.assertRaises(IntegrityError):
-                        session.flush()
+            with (
+                self.subTest(filename=filename, size=size),
+                Session(app.state.engine) as session,
+            ):
+                row = DocumentRow(id=uuid4(), filename=filename, size_bytes=size)
+                session.add(row)
+                with self.assertRaises(IntegrityError):
+                    session.flush()
+
+    def test_chunk_replacement_order_isolation_and_cascade(self) -> None:
+        def create_record(filename: str) -> str:
+            response = self.client.post(
+                DOCUMENTS, json={"filename": filename, "size_bytes": 10}
+            )
+            self.assertEqual(response.status_code, 201)
+            url = f"{DOCUMENTS}/{response.json()['id']}"
+            self.addCleanup(self.client.delete, url)
+            return url
+
+        first = create_record("one.md")
+        second = create_record("two.md")
+        url = first + "/chunks"
+        body = {"pages": ["# One\nFirst", "", "# Two\nSecond"]}
+        saved = self.client.put(url, json=body)
+        self.assertEqual(saved.status_code, 200)
+        self.assertEqual([c["page_number"] for c in saved.json()], [1, 3])
+        self.assertEqual(self.client.get(url).json(), saved.json())
+        self.assertEqual(self.client.get(second + "/chunks").json(), [])
+        self.assertEqual(self.client.put(url, json={"pages": [" "]}).status_code, 422)
+        self.assertEqual(self.client.get(url).json(), saved.json())
+        replaced = self.client.put(url, json={"pages": ["replacement"]})
+        self.assertEqual(len(replaced.json()), 1)
+        self.assertEqual(self.client.get(url).json()[0]["text"], "replacement")
+        self.assertEqual(self.client.delete(first).status_code, 204)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        with Session(app.state.engine) as session:
+            self.assertIsNone(session.get(ChunkRow, UUID(replaced.json()[0]["id"])))

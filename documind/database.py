@@ -1,8 +1,18 @@
 """PostgreSQL connection and the table used by the API and Alembic."""
 
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from sqlalchemy import BigInteger, CheckConstraint, Engine, String, URL, create_engine
+from sqlalchemy import (
+    URL,
+    BigInteger,
+    CheckConstraint,
+    Engine,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+    create_engine,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from .config import Settings
@@ -44,3 +54,28 @@ def create_db_engine(settings: Settings) -> Engine:
         hide_parameters=True,
         connect_args={"connect_timeout": 5},
     )
+
+
+class ChunkRow(Base):
+    __tablename__ = "chunks"
+    __table_args__ = (
+        UniqueConstraint("document_id", "chunk_index", name="uq_chunks_document_index"),
+        CheckConstraint("chunk_index >= 0 AND page_number > 0", name="ck_chunk_order"),
+        CheckConstraint(
+            "start_char >= 0 AND end_char > start_char "
+            "AND end_char - start_char = length(text)",
+            name="ck_chunk_offsets",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    document_id: Mapped[UUID] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE")
+    )
+    chunk_index: Mapped[int]
+    page_number: Mapped[int]
+    start_char: Mapped[int]
+    end_char: Mapped[int]
+    strategy: Mapped[str] = mapped_column(String(16))
+    heading: Mapped[str | None] = mapped_column(String(255))
+    text: Mapped[str] = mapped_column(Text)

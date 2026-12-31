@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
+from .chunks import router as chunks_router
 from .config import configure_logging, load_settings
 from .database import create_db_engine
 from .documents import router as documents_router
@@ -31,7 +32,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="DocuMind AI",
     version="1.0.0",
-    description="Validate and manage document names and sizes. No file upload needed.",
+    description="Manage document metadata and split supplied page text into passages.",
     lifespan=lifespan,
     redoc_url=None,
 )
@@ -69,4 +70,5 @@ async def health() -> HealthResponse:
 
 
 v1.include_router(documents_router)
+v1.include_router(chunks_router)
 app.include_router(v1)

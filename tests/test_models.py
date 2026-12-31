@@ -19,15 +19,19 @@ class DocumentTest(unittest.TestCase):
             "", "  ", ".", "..", "../a", r"dir\a", "a\0b", "a\nb", "a\n", "a" * 256,
         )
         for name in names:
-            with self.subTest(name=name):
-                with self.assertRaisesRegex(ValidationError, "filename"):
-                    DocumentMetadata(filename=name, size_bytes=1)
+            with (
+                self.subTest(name=name),
+                self.assertRaisesRegex(ValidationError, "filename"),
+            ):
+                DocumentMetadata(filename=name, size_bytes=1)
 
     def test_size_requires_a_nonnegative_integer(self) -> None:
         for size in (-1, 1.5, True, "12", None):
-            with self.subTest(size=size):
-                with self.assertRaisesRegex(ValidationError, "size_bytes"):
-                    DocumentMetadata(filename="guide.txt", size_bytes=size)
+            with (
+                self.subTest(size=size),
+                self.assertRaisesRegex(ValidationError, "size_bytes"),
+            ):
+                DocumentMetadata(filename="guide.txt", size_bytes=size)
 
     def test_unexpected_fields_are_rejected_without_echoing_content(self) -> None:
         with self.assertRaises(ValidationError) as caught:

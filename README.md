@@ -4,7 +4,7 @@
 
 Over 20 steps, this project explores how an assistant can combine keyword search with search by meaning, cite technical documentation, and measure answer quality and latency. Retrieval-augmented generation (RAG) means finding useful passages and giving them to a model along with the question.
 
-**Day 04 of 20 · PostgreSQL.** The API can now remember a document's name, size and unique ID across restarts. It stores these details, called metadata, in PostgreSQL. File uploads, text extraction, search and question answering are still ahead.
+**Day 06 · Text cleaning and chunking.** The API splits supplied page text into searchable passages. Store them with a document in PostgreSQL or just preview the results. Day 05 file uploads and parsing remain pending, so the examples use hand-written text.
 
 Think of a manual called `docker-guide.md`. Today you can register its details and find the same record again by ID. The long-term goal is to ask a question such as “How do I list stopped containers?” and get an answer that points back to the relevant passage in that manual.
 
@@ -50,6 +50,24 @@ Swagger UI loads its browser assets from a CDN. Once dependencies are installed,
 | GET | `/api/v1/documents/{document_id}` | HTTP 200 with the saved metadata |
 | PUT | `/api/v1/documents/{document_id}` | HTTP 200 with the new filename and size under the same ID |
 | DELETE | `/api/v1/documents/{document_id}` | HTTP 204 with an empty response after deletion |
+| POST | `/api/v1/chunks/preview` | Preview ordered passages without writing to the database |
+| PUT | `/api/v1/documents/{document_id}/chunks` | Replace the saved passages for an existing document in one transaction |
+| GET | `/api/v1/documents/{document_id}/chunks` | Read the passages in source order |
+
+### Compare passage boundaries
+
+The [two-page example](examples/pages.json) contains four short topics. Run this from the project root while the API is running.
+
+```bash
+curl -fsS http://127.0.0.1:3000/api/v1/chunks/preview \
+  -H 'Content-Type: application/json' --data-binary @examples/pages.json
+```
+
+With `strategy` set to `heading`, the example yields four passages. Change it to `fixed` in Swagger to get two for the same text and 240-character limit. Heading mode respects Markdown headings outside fenced code. Long sections split near a space or newline when possible. Overlap never crosses pages or sections.
+
+Enter pages in order, using an empty string for a blank page. Page numbers start at 1. Chunk indexes and character offsets start at 0. The end offset is exclusive. Offsets refer to the cleaned page after normalizing line endings, removing null characters and trimming trailing whitespace and blank edge lines. Code indentation is preserved.
+
+Requests accept up to 100 pages, 100,000 characters and 1,000 resulting chunks. Set `chunk_size` to 1–2,000 characters and `overlap` below that size. Use the same JSON with the PUT route to save passages. Replacement creates new passage IDs. Deleting the parent document deletes its passages. Use sample text only on the development server.
 
 ### Try the API
 
@@ -89,7 +107,7 @@ curl -fsS "$url/$id"
 curl -i -X DELETE "$url/$id"
 ```
 
-An unknown ID returns 404. A missing database configuration, unavailable PostgreSQL instance or missing table returns 503 on storage routes. Check `docker compose ps` and `uv run --locked alembic current`. The initial migration should report `0001 (head)`.
+An unknown ID returns 404. A missing database configuration, unavailable PostgreSQL instance or missing table returns 503 on storage routes. Check `docker compose ps` and `uv run --locked alembic current`. The current migration should report `0002 (head)`.
 
 ```mermaid
 flowchart LR
@@ -149,7 +167,7 @@ uv run --locked python -m unittest discover -s tests -v
 uv pip check
 ```
 
-The default suite skips the three PostgreSQL tests. After starting and migrating your **local development database**, run the full suite and check for differences between SQLAlchemy and the actual tables.
+The default suite skips PostgreSQL integration tests. After starting and migrating your **local development database**, run the full suite and check for differences between SQLAlchemy and the actual tables.
 
 ```bash
 DOCUMIND_TEST_POSTGRES=1 uv run --locked python -m unittest discover -s tests -v
@@ -185,13 +203,17 @@ documind-ai/
 │   ├── __init__.py      Python package
 │   ├── __main__.py      Command-line startup check
 │   ├── api.py           FastAPI app, versioned routes and HTTP errors
+│   ├── chunking.py      Page cleaning and splitting
+│   ├── chunks.py        Preview and storage routes
 │   ├── config.py        Shared settings and logging
 │   ├── database.py      PostgreSQL connection and table definition
 │   ├── documents.py     Metadata routes and per-request sessions
 │   ├── exceptions.py    Application and configuration errors
 │   └── models.py        Document metadata and identity
+├── examples/            Original text for local demos
 ├── tests/
 │   ├── test_api.py      Health, validation, versioning and docs
+│   ├── test_chunking.py Passage boundaries and provenance
 │   ├── test_config.py   Defaults, overrides and errors
 │   ├── test_models.py   Metadata validation and UUIDs
 │   ├── test_postgres.py Opt-in PostgreSQL integration checks

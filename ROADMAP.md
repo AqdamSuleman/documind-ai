@@ -9,7 +9,7 @@ Each checkbox represents verified implementation. [Progress](PROGRESS.md) record
 - [x] Day 03 · FastAPI Backend
 - [x] Day 04 · PostgreSQL Database
 - [ ] Day 05 · Document Upload and Parsing
-- [ ] Day 06 · Document Cleaning and Chunking
+- [x] Day 06 · Document Cleaning and Chunking
 - [ ] Day 07 · Embeddings and Semantic Similarity
 - [ ] Day 08 · Vector Database Integration
 - [ ] Day 09 · Keyword Search Using BM25

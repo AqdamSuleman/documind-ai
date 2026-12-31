@@ -166,3 +166,7 @@ Start with the [two sample requests](README.md#api-v1) and follow them through t
 Imagine a library catalogue. A catalogue entry tells you which book you found. You still need the book to read a page. Today DocuMind stores the catalogue entry, with an ID, filename and size. Later it will use that ID to link passages and citations back to a document.
 
 Follow the [restart example](README.md#save-a-record-and-check-persistence) through the [metadata routes](documind/documents.py) and [database table](documind/database.py). SQLAlchemy translates Python operations into SQL. PostgreSQL saves the rows. Alembic records the [table definition](migrations/versions/0001_create_documents.py) so a new installation can build the same table.
+
+## Day 06 · Passage boundaries
+
+Use the [two-page example](examples/pages.json) and compare [fixed and heading-aware splitting](documind/chunking.py). Each passage has a page number and offsets into that cleaned page. The [storage routes](documind/chunks.py) keep the order and link each saved passage to its parent document. The input is already text because Day 05 is pending.

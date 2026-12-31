@@ -1,0 +1,9 @@
+{
+  "pages": [
+    "# Container status\nDocker shows running containers with docker ps. To include containers that have exited, run docker ps -a.\n\n# Container logs\nUse docker logs followed by a container name to read its output.",
+    "# Database backups\nPostgreSQL's pg_dump utility exports a database to a file so that its contents can be restored later.\n\n# Python environments\nRun python -m venv .venv to isolate the packages needed by a Python project."
+  ],
+  "strategy": "heading",
+  "chunk_size": 240,
+  "overlap": 20
+}

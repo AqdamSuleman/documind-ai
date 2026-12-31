@@ -1,13 +1,22 @@
 # DocuMind AI checkpoint
 
-## Day 04 of 20 · PostgreSQL database
+## Day 06 · Document cleaning and chunking
 
 | Track | Status |
 | --- | --- |
-| Implementation | Days 01–04 complete. Day 04 passed all four acceptance criteria on 2026-12-31. |
+| Implementation | Days 01–04 and 06 complete. Day 05 uploads and parsing are pending. |
 | Learning assessment | Deferred to separate study sessions. No assessment recorded. |
 | GitHub | [AqdamSuleman/documind-ai](https://github.com/AqdamSuleman/documind-ai) · `main` |
-| Next checkpoint | Day 05 · Document upload and parsing. Recheck Day 04 before starting the next requested step. |
+| Next checkpoint | Day 07 · Embeddings and semantic similarity, requested immediately after Day 06. |
+
+## Day 06 · 2026-12-31 (Asia/Kolkata)
+
+Rechecked all 27 prior tests at [c921875](https://github.com/AqdamSuleman/documind-ai/commit/c921875852c7702e671023dca48e63a43b849277). The requested sequence skips Day 05. Input is ordered page text, with no file upload or parser.
+
+- Added [cleaning and splitting](documind/chunking.py), [preview and storage routes](documind/chunks.py), and [migration 0002](migrations/versions/0002_create_chunks.py). The API saves one ordered set of passages per document.
+- [Sample text](examples/pages.json) yielded 2 fixed windows and 4 heading-aware sections. Verified page numbering, overlap, offsets, replacement, isolation between documents and cascading deletion.
+- Ran `uv run --locked alembic upgrade head` and `uv run --locked alembic check`. Upgrading, downgrading to 0001 and upgrading again passed on a disposable database.
+- All 35 tests passed with `DOCUMIND_TEST_POSTGRES=1 uv run --locked python -W error -m unittest discover -s tests -q` on both databases. Ruff checks passed. No new runtime dependencies.
 
 ## Day 04 · 2026-12-31 (Asia/Kolkata)
 

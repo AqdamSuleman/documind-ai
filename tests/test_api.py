@@ -97,7 +97,9 @@ class ApiTest(unittest.TestCase):
 
 class ApiStartupTest(unittest.TestCase):
     def test_invalid_configuration_stops_startup(self) -> None:
-        with patch("documind.api.load_settings", side_effect=ConfigurationError):
-            with self.assertRaises(ConfigurationError):
-                with TestClient(app):
-                    self.fail("The server accepted invalid settings")
+        with (
+            patch("documind.api.load_settings", side_effect=ConfigurationError),
+            self.assertRaises(ConfigurationError),
+            TestClient(app),
+        ):
+            self.fail("The server accepted invalid settings")
