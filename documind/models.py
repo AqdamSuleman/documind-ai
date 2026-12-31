@@ -15,7 +15,8 @@ class DocumentMetadata(BaseModel):
     )
 
     filename: str = Field(min_length=1, max_length=255, examples=["docker-guide.md"])
-    size_bytes: int = Field(strict=True, ge=0, examples=[2048])
+    # Match PostgreSQL's signed BIGINT range.
+    size_bytes: int = Field(strict=True, ge=0, le=2**63 - 1, examples=[2048])
 
     @field_validator("filename")
     @classmethod

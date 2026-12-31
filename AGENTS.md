@@ -20,6 +20,8 @@ Focus this chat on building, testing and pushing verified project work. The lear
 
 Record actual dates, files, commands, test outcomes, issues and the next checkpoint in `PROGRESS.md`. Keep the roadmap checklist and setup instructions current. Use `uv sync --locked` for a fresh setup and follow the current README for tests. Never commit a local `.env`.
 
+For database changes, run `alembic check` and the opt-in PostgreSQL tests on a migrated local development database. Test migration downgrades only on a disposable database. Preserve existing volumes and credentials. Keep the health and validation routes usable without a database.
+
 ## Teaching sequence for requested study sessions
 
 1. State the day out of 20, previous work, goal, estimated duration and prerequisites.

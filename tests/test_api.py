@@ -16,7 +16,7 @@ VALIDATE = "/api/v1/documents/validate"
 class ApiTest(unittest.TestCase):
     def setUp(self) -> None:
         # Keep local .env files and shell variables out of the HTTP tests.
-        settings = Settings(environment="test", log_level="WARNING")
+        settings = Settings(environment="test", log_level="WARNING", db_password=None)
         self.enterContext(patch("documind.api.load_settings", return_value=settings))
         self.client = self.enterContext(TestClient(app))
 
@@ -24,6 +24,15 @@ class ApiTest(unittest.TestCase):
         response = self.client.get(HEALTH)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok"})
+
+    def test_storage_requires_database_configuration(self) -> None:
+        response = self.client.post(
+            "/api/v1/documents", json={"filename": "guide.md", "size_bytes": 2}
+        )
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.json()["detail"], "Document storage is not configured."
+        )
 
     def test_validation_returns_only_normalized_metadata(self) -> None:
         data = {"filename": " docker-guide.md ", "size_bytes": 2048}
@@ -39,6 +48,7 @@ class ApiTest(unittest.TestCase):
             ({"size_bytes": 10}, "filename"),
             ({"filename": "   ", "size_bytes": 0}, "filename"),
             ({"filename": "guide.md", "size_bytes": -1}, "size_bytes"),
+            ({"filename": "guide.md", "size_bytes": 2**63}, "size_bytes"),
             ({"filename": "guide.md", "size_bytes": "10"}, "size_bytes"),
         ]
         for body, field in cases:

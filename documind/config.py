@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 from typing import Literal
 
-from pydantic import ValidationError
+from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .exceptions import ConfigurationError
@@ -21,6 +21,11 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    db_host: str = Field(default="127.0.0.1", min_length=1)
+    db_port: int = Field(default=5432, ge=1, le=65535)
+    db_name: str = Field(default="documind", min_length=1)
+    db_user: str = Field(default="documind", min_length=1)
+    db_password: SecretStr | None = None
 
 
 def load_settings(env_file: str | Path | None = ".env") -> Settings:
@@ -28,7 +33,7 @@ def load_settings(env_file: str | Path | None = ".env") -> Settings:
     try:
         return Settings(_env_file=env_file)
     except ValidationError as exc:
-        # Only report field names and allowed choices, never supplied values.
+        # Only report field names and constraints, never supplied values.
         errors = exc.errors(include_input=False, include_url=False)
         messages = [
             f"Invalid DOCUMIND_{error['loc'][0].upper()}. {error['msg']}."

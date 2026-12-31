@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from documind.config import load_settings
+from documind.database import create_db_engine
 from documind.exceptions import ConfigurationError
 
 
@@ -16,6 +17,20 @@ class SettingsTest(unittest.TestCase):
         settings = load_settings(env_file=None)
         self.assertEqual(settings.environment, "development")
         self.assertEqual(settings.log_level, "INFO")
+
+    def test_database_password_is_preserved_but_hidden(self) -> None:
+        os.environ["DOCUMIND_DB_PASSWORD"] = "example%:a@b/c#"
+        settings = load_settings(None)
+        engine = create_db_engine(settings)
+        self.addCleanup(engine.dispose)
+        self.assertEqual(engine.url.password, os.environ["DOCUMIND_DB_PASSWORD"])
+        self.assertNotIn("example", repr(settings))
+        self.assertNotIn("example", repr(engine))
+
+    def test_invalid_database_port(self) -> None:
+        os.environ["DOCUMIND_DB_PORT"] = "65536"
+        with self.assertRaisesRegex(ConfigurationError, "DOCUMIND_DB_PORT"):
+            load_settings(None)
 
     def test_example_file_loads(self) -> None:
         example = Path(__file__).resolve().parents[1] / ".env.example"

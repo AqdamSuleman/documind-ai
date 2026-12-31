@@ -160,3 +160,9 @@ For the later project review, compare [settings precedence](tests/test_config.py
 ## Day 03 · Reference for later review
 
 Start with the [two sample requests](README.md#api-v1) and follow them through the [FastAPI routes](documind/api.py). Compare the shared [metadata model](documind/models.py) with the [HTTP tests](tests/test_api.py). The API returns normalized metadata on success and field-level errors on failure. No file upload or database is involved.
+
+## Day 04 · Remembering a document
+
+Imagine a library catalogue. A catalogue entry tells you which book you found. You still need the book to read a page. Today DocuMind stores the catalogue entry, with an ID, filename and size. Later it will use that ID to link passages and citations back to a document.
+
+Follow the [restart example](README.md#save-a-record-and-check-persistence) through the [metadata routes](documind/documents.py) and [database table](documind/database.py). SQLAlchemy translates Python operations into SQL. PostgreSQL saves the rows. Alembic records the [table definition](migrations/versions/0001_create_documents.py) so a new installation can build the same table.

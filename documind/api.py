@@ -10,20 +10,28 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from .config import configure_logging, load_settings
-from .models import DocumentMetadata
+from .database import create_db_engine
+from .documents import router as documents_router
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Reject invalid settings before the server accepts requests."""
-    configure_logging(load_settings())
-    yield
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Share one connection pool across requests and close it on shutdown."""
+    settings = load_settings()
+    configure_logging(settings)
+    engine = create_db_engine(settings) if settings.db_password else None
+    app.state.engine = engine
+    try:
+        yield
+    finally:
+        if engine is not None:
+            engine.dispose()
 
 
 app = FastAPI(
     title="DocuMind AI",
     version="1.0.0",
-    description="Check the API and validate document metadata without sending a file.",
+    description="Validate and manage document names and sizes. No file upload needed.",
     lifespan=lifespan,
     redoc_url=None,
 )
@@ -60,10 +68,5 @@ async def health() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
-@v1.post("/documents/validate", tags=["Documents"])
-async def validate_document_metadata(metadata: DocumentMetadata) -> DocumentMetadata:
-    """Return validated metadata. No document is uploaded, created or stored."""
-    return metadata
-
-
+v1.include_router(documents_router)
 app.include_router(v1)

@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DOCUMIND_DB_NAME:-documind}
+      POSTGRES_USER: ${DOCUMIND_DB_USER:-documind}
+      POSTGRES_PASSWORD: ${DOCUMIND_DB_PASSWORD:?Set DOCUMIND_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${DOCUMIND_DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres_data:

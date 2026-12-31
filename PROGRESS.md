@@ -1,13 +1,49 @@
 # DocuMind AI checkpoint
 
-## Day 03 of 20 · FastAPI backend
+## Day 04 of 20 · PostgreSQL database
 
 | Track | Status |
 | --- | --- |
-| Implementation | Days 01–03 complete. Day 03 passed all three acceptance criteria on 2026-12-31. |
+| Implementation | Days 01–04 complete. Day 04 passed all four acceptance criteria on 2026-12-31. |
 | Learning assessment | Deferred to separate study sessions. No assessment recorded. |
 | GitHub | [AqdamSuleman/documind-ai](https://github.com/AqdamSuleman/documind-ai) · `main` |
-| Next checkpoint | Day 04 · PostgreSQL database. Wait for the next development request and recheck Day 03 first. |
+| Next checkpoint | Day 05 · Document upload and parsing. Recheck Day 04 before starting the next requested step. |
+
+## Day 04 · 2026-12-31 (Asia/Kolkata)
+
+Rechecked all 21 Day 03 tests, the startup command, health endpoint and Swagger page at [b470230](https://github.com/AqdamSuleman/documind-ai/commit/b47023002dc728c9c3ba651f12cdf74f5c61042c).
+
+- [Docker Compose](compose.yaml) runs PostgreSQL 17 on loopback with a named data volume. Database settings are documented in [.env.example](.env.example). Credentials stay local.
+- [SQLAlchemy and Psycopg](documind/database.py) connect the API to the database. [Alembic](alembic.ini) tracks table changes, starting with [revision 0001](migrations/versions/0001_create_documents.py).
+- The [document routes](documind/documents.py) create, read, replace and delete metadata. Validation still works without saving a record.
+- Updated configuration, API startup, byte count limits, dependency locks, API tests, [PostgreSQL tests](tests/test_postgres.py) and the project guides.
+
+### Reproduce Day 04
+
+Use the [initial setup](README.md#run-the-project) to configure a private local password. Then run the following from the repository root.
+
+```bash
+uv sync --locked
+docker compose up -d --wait db
+uv run --locked alembic upgrade head
+uv run --locked alembic check
+DOCUMIND_TEST_POSTGRES=1 uv run --locked python -W error -m unittest discover -s tests -v
+uv pip check
+```
+
+### Day 04 evidence
+
+| Check | Observed result |
+| --- | --- |
+| Connection | PostgreSQL 17.12 reported healthy on the loopback port. The application connected successfully. |
+| Migrations | Revision `0001` applied. Alembic found no schema differences. Upgrade, downgrade and re-upgrade passed on a separate disposable database. |
+| API and persistence | Created a record (201), updated it (200), restarted the database container and verified its new server start time. A GET (200) returned the same UUID, updated filename and byte count. Deletion returned 204 and the next GET returned 404. |
+| Automated checks | All 27 tests passed on both the working and clean installations with PostgreSQL enabled. Without the opt-in flag, 24 passed and 3 database tests were skipped. No test records remained. |
+| Browser | Chromium rendered all six Swagger operations. |
+
+The API stores metadata only. This local development setup has no application-level user authentication. Use synthetic examples. Uploading and parsing files remain Day 05 work.
+
+Checkpoint message · `feat: persist document metadata with PostgreSQL and Alembic`
 
 ## Day 03 · 2026-12-31 (Asia/Kolkata)
 
@@ -37,7 +73,7 @@ Open [Swagger UI](http://127.0.0.1:3000/docs) on the server machine or run the [
 | Browser | Chromium rendered the two Swagger operations. Executing the GET and example POST returned 200. An invalid filename and negative size produced 422 with two field errors. |
 | Automated checks | All 21 tests passed in the working and clean development environments with warnings treated as errors. `uv pip check` passed. |
 
-The health route checks only the running API process. Validation accepts JSON metadata and performs no uploads or persistence. Swagger UI needs network access to load its browser assets. No known Day 03 blockers remain.
+The health route checks only the running API process. Validation accepts JSON metadata and performs no uploads or persistence. Swagger UI needs network access to load its browser assets.
 
 Checkpoint message · `feat: add versioned FastAPI health and metadata validation routes`
 
