@@ -156,3 +156,7 @@ Explain the Docker example aloud, draw the two search paths from memory, and des
 The [configuration loader](documind/config.py) uses Pydantic Settings for environment overrides. [Document models](documind/models.py) use Pydantic v2 to validate metadata without reading files. [Startup](documind/__main__.py) handles [configuration errors](documind/exceptions.py) and separates the success message from diagnostic logs.
 
 For the later project review, compare [settings precedence](tests/test_config.py), [metadata checks](tests/test_models.py) and [command behaviour](tests/test_startup.py). The [README](README.md#configuration) lists the settings and commands. No learning assessment was performed.
+
+## Day 03 · Reference for later review
+
+Start with the [two sample requests](README.md#api-v1) and follow them through the [FastAPI routes](documind/api.py). Compare the shared [metadata model](documind/models.py) with the [HTTP tests](tests/test_api.py). The API returns normalized metadata on success and field-level errors on failure. No file upload or database is involved.

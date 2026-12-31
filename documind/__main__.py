@@ -1,12 +1,9 @@
 """Run the DocuMind AI startup check with python -m documind."""
 
-import logging
 import sys
 
-from .config import load_settings
+from .config import configure_logging, load_settings
 from .exceptions import ConfigurationError
-
-logger = logging.getLogger("documind")
 
 
 def main() -> int:
@@ -16,11 +13,7 @@ def main() -> int:
         print(exc, file=sys.stderr)
         return 2
 
-    logging.basicConfig(
-        level=settings.log_level,
-        format="%(levelname)s %(name)s %(message)s",
-    )
-    logger.debug("Loaded settings for %s", settings.environment)
+    configure_logging(settings)
     print("DocuMind AI | Startup check passed.")
     return 0
 

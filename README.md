@@ -4,29 +4,54 @@
 
 Over 20 steps, this project explores how an assistant can combine keyword search with search by meaning, cite technical documentation, and measure answer quality and latency. Retrieval-augmented generation (RAG) means finding useful passages and giving them to a model along with the question.
 
-**Day 02 of 20 · Configuration and document metadata.** The command checks settings, configures logging and reports successful startup. Python models validate document metadata in memory. File handling, an HTTP API, search and generation are planned for later milestones.
+**Day 03 of 20 · FastAPI backend.** The HTTP API checks service health and validates document metadata in memory. You can try both endpoints in Swagger UI. Uploads, storage, search and generation are planned for later milestones.
 
 ## Run the project
 
-Use Python 3.11 or newer and uv. The tested setup uses Python 3.12.14 and uv 0.13.9 on Linux. No API key, GPU or external service is required.
+Use Python 3.11 or newer and uv. The tested setup uses Python 3.12.14 and uv 0.13.9 on Linux. The API needs no GPU, paid service or API key.
 
 ```bash
 git clone https://github.com/AqdamSuleman/documind-ai.git
 cd documind-ai
 ```
 
-From a new or existing checkout, install the locked dependencies and run the startup check.
+From the project root, install the locked dependencies and start the local server.
 
 ```bash
 uv sync --locked
-uv run --locked python -m documind
+uv run --locked uvicorn documind.api:app --port 3000
 ```
 
-Expected output with default settings
+Open [Swagger UI](http://127.0.0.1:3000/docs). Expand an endpoint, select **Try it out**, then **Execute**. The POST example is ready to run. Press Ctrl+C in the terminal to stop the server.
 
-```text
-DocuMind AI | Startup check passed.
+Swagger UI loads its browser assets from a CDN. Once dependencies are installed, you can call the local API and read its [OpenAPI schema](http://127.0.0.1:3000/openapi.json) offline.
+
+## API v1
+
+| Method | Path | Successful response |
+| --- | --- | --- |
+| GET | `/api/v1/health` | HTTP 200 with `{"status":"ok"}` when the API process responds |
+| POST | `/api/v1/documents/validate` | HTTP 200 with the validated filename and size. No file is transferred or saved. |
+
+To try both routes from a second terminal, run these commands in a POSIX shell.
+
+```bash
+curl -sS http://127.0.0.1:3000/api/v1/health
+
+curl -sS http://127.0.0.1:3000/api/v1/documents/validate \
+  -H 'Content-Type: application/json' \
+  -d '{"filename":" docker-guide.md ","size_bytes":2048}'
 ```
+
+The second command returns the filename with surrounding spaces removed.
+
+```json
+{"filename":"docker-guide.md","size_bytes":2048}
+```
+
+Change `size_bytes` to `-1` to try an error. HTTP 422 means the request failed validation. The `detail` list identifies the field, message and error type without echoing the submitted values.
+
+FastAPI defines the routes and generates the OpenAPI schema. Uvicorn serves HTTP requests. The POST route uses the existing Pydantic model for both input and output.
 
 ## Configuration
 
@@ -37,13 +62,13 @@ The app reads optional settings from a UTF-8 `.env` in the current working direc
 | `DOCUMIND_ENVIRONMENT` | `development` | `development`, `test`, `production` |
 | `DOCUMIND_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
 
-For a single run in a POSIX shell, enable debug output without editing any files.
+To check configuration without starting a server, run the command below in a POSIX shell.
 
 ```bash
 DOCUMIND_ENVIRONMENT=test DOCUMIND_LOG_LEVEL=DEBUG uv run --locked python -m documind
 ```
 
-Logs go to standard error. The startup message stays on standard output. An invalid setting such as `DOCUMIND_LOG_LEVEL=VERBOSE` exits with code 2 and lists the accepted options without printing the supplied value.
+The startup check sends logs to standard error and prints `DocuMind AI | Startup check passed.` on standard output. An invalid setting such as `DOCUMIND_LOG_LEVEL=VERBOSE` makes this command exit with code 2. The API also validates settings before accepting requests.
 
 ```mermaid
 flowchart LR
@@ -72,7 +97,7 @@ uv run --locked python -m unittest discover -s tests -v
 uv pip check
 ```
 
-The tests cover settings precedence, safe error reporting, document validation, identity, logging and command exit codes. They run independently of your local settings.
+The tests cover settings, document models, logging, startup, HTTP responses and the generated schema. FastAPI's TestClient uses the development dependency `httpx2` to run requests in memory. No running server is needed.
 
 ## Planned question flow
 
@@ -99,11 +124,13 @@ flowchart TD
 documind-ai/
 ├── documind/
 │   ├── __init__.py      Python package
-│   ├── __main__.py      Startup and logging
-│   ├── config.py        Validated settings
+│   ├── __main__.py      Command-line startup check
+│   ├── api.py           FastAPI app, versioned routes and HTTP errors
+│   ├── config.py        Shared settings and logging
 │   ├── exceptions.py    Application and configuration errors
 │   └── models.py        Document metadata and identity
 ├── tests/
+│   ├── test_api.py      Health, validation, versioning and docs
 │   ├── test_config.py   Defaults, overrides and errors
 │   ├── test_models.py   Metadata validation and UUIDs
 │   └── test_startup.py  Command-line checks

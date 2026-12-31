@@ -6,7 +6,7 @@ Each checkbox represents verified implementation. [Progress](PROGRESS.md) record
 
 - [x] Day 01 · Project Foundation
 - [x] Day 02 · Production Python and Configuration
-- [ ] Day 03 · FastAPI Backend
+- [x] Day 03 · FastAPI Backend
 - [ ] Day 04 · PostgreSQL Database
 - [ ] Day 05 · Document Upload and Parsing
 - [ ] Day 06 · Document Cleaning and Chunking

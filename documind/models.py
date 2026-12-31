@@ -14,8 +14,8 @@ class DocumentMetadata(BaseModel):
         hide_input_in_errors=True,
     )
 
-    filename: str = Field(min_length=1, max_length=255)
-    size_bytes: int = Field(strict=True, ge=0)
+    filename: str = Field(min_length=1, max_length=255, examples=["docker-guide.md"])
+    size_bytes: int = Field(strict=True, ge=0, examples=[2048])
 
     @field_validator("filename")
     @classmethod

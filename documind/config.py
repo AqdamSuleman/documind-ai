@@ -1,5 +1,6 @@
-"""Load validated runtime settings when the application starts."""
+"""Shared configuration for the startup check and API."""
 
+import logging
 from pathlib import Path
 from typing import Literal
 
@@ -36,3 +37,12 @@ def load_settings(env_file: str | Path | None = ".env") -> Settings:
         raise ConfigurationError("\n".join(messages)) from None
     except (OSError, UnicodeError):
         raise ConfigurationError("Cannot read the settings file as UTF-8.") from None
+
+
+def configure_logging(settings: Settings) -> None:
+    """Keep diagnostic messages separate from normal command output."""
+    logging.basicConfig(
+        level=settings.log_level,
+        format="%(levelname)s %(name)s %(message)s",
+    )
+    logging.getLogger("documind").debug("Loaded settings for %s", settings.environment)

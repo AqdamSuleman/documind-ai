@@ -46,7 +46,7 @@ Record actual dates, files, commands, test outcomes, issues and the next checkpo
 
 ## Engineering and privacy
 
-Use simple modular Python and incremental tests. Keep a runnable application where feasible. Prefer free local tools and add only the dependencies required today. Implement retrieval directly in Python before considering orchestration frameworks. Never assume a GPU. Paid APIs and live deployment require explicit approval.
+Use simple modular Python and incremental tests. Keep a runnable application where feasible. Choose maintained, free, open-source tools that run locally. Reuse existing code and libraries when they meet the current step. Keep test-only packages in the development group. Include a minimal working example in the README so the implementation is easy to revisit. Implement retrieval directly in Python before considering orchestration frameworks. Never assume a GPU. Paid APIs and live deployment require explicit approval.
 
 Start document work with small local examples. Keep licensed public samples separate from private files and preserve source information. Collect candidate evaluation questions as relevant material appears. Never invent test outcomes, metrics, benchmark conditions, screenshots or learning scores. Label mock output clearly.
 
